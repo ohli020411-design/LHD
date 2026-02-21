@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>도자기 공방 [이해도] - 당신을 기다리는 자리</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@300;400;700&family=Nanum+Myeongjo&family=East+Sea+Dokdo&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #fdfbf7;
+            --text-main: #2d2d2d;
+            --text-sub: #666666;
+            --accent: #a5b4fc;
+            --border: #e2e8f0;
+            --curse: #ff3333;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Noto Serif KR', serif; 
+            background-color: #f4f1ea; 
+            color: var(--text-main); 
+            overflow-x: hidden; 
+            line-height: 1.6;
+            cursor: crosshair;
+        }
+        .myeongjo { font-family: 'Nanum Myeongjo', serif; }
+
+        /* 인트로: 창문 입김 연출 */
+        #intro-curtain {
+            position: fixed; inset: 0; z-index: 9999;
+            background: #111; display: flex; align-items: center; justify-content: center;
+            cursor: pointer; overflow: hidden; text-align: center;
+        }
+        #window-silhouette {
+            width: 100%; height: 100%;
+            background: url('https://placehold.co/1200x800/222222/555555?text=Silhouette') no-repeat center;
+            background-size: cover; filter: blur(15px); opacity: 0.6; transition: 3s;
+        }
+        #breath-text {
+            position: absolute; color: rgba(255,255,255,0.4);
+            font-size: clamp(1.5rem, 5vw, 2.5rem); letter-spacing: 0.3em; filter: blur(2px);
+            transition: 3s; pointer-events: none; width: 90%;
+        }
+        .intro-instruction { position: absolute; bottom: 10%; color: white; opacity: 0.5; font-size: 0.7rem; letter-spacing: 0.2em; }
+
+        /* 환경 효과 */
+        .fog { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(to bottom, transparent, rgba(255,255,255,0.3)); pointer-events: none; z-index: 10; }
+        .rain { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 12; opacity: 0; transition: opacity 2s; background: repeating-linear-gradient(0deg, rgba(255,255,255,0.1) 0px, rgba(255,255,255,0.1) 1px, transparent 1px, transparent 20px); animation: rainMove 0.5s linear infinite; }
+        @keyframes rainMove { from { background-position: 0 0; } to { background-position: 0 100px; } }
+
+        .particle { position: fixed; background: rgba(255,255,255,0.5); border-radius: 50%; pointer-events: none; z-index: 11; animation: float 10s infinite linear; }
+        @keyframes float { 0% { transform: translateY(100vh) translateX(0); opacity: 0; } 50% { opacity: 0.8; } 100% { transform: translateY(-10vh) translateX(20px); opacity: 0; } }
+
+        /* 플래시백 오버레이 */
+        #flashback-overlay { position: fixed; inset: 0; background: black; z-index: 1000; display: none; overflow: hidden; pointer-events: none; }
+        .flash-text { position: absolute; font-size: clamp(0.9rem, 4vw, 1.6rem); color: white; white-space: nowrap; text-shadow: 0 0 8px rgba(255,255,255,0.6); max-width: 80vw; }
+        .flash-text.red { color: var(--curse); font-weight: bold; text-shadow: 0 0 15px var(--curse); z-index: 1001; }
+
+        .glitch { animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both; filter: grayscale(1); }
+        @keyframes shake { 10%, 90% { transform: translate3d(-1px, 0, 0); } 20%, 80% { transform: translate3d(2px, 0, 0); } 30%, 50%, 70% { transform: translate3d(-4px, 0, 0); } 40%, 60% { transform: translate3d(4px, 0, 0); } }
+
+        /* 레이아웃 */
+        .container { display: flex; flex-direction: column; max-width: 1440px; margin: 0 auto; background: white; min-height: 100vh; position: relative; transition: 0.3s; }
+        @media (min-width: 768px) { .container { flex-direction: row; } .sidebar { width: 50%; height: 100vh; position: sticky; top: 0; } .content { width: 50%; padding: 80px; } }
+
+        .sidebar { background-color: #1a1a1a; height: 50vh; position: relative; overflow: hidden; }
+        .sidebar img { width: 100%; height: 100%; object-fit: cover; opacity: 0.7; transition: 10s; }
+        .clock-ui { position: absolute; top: 40px; left: 40px; color: white; z-index: 20; }
+        #clock-time { font-size: 32px; font-weight: 300; letter-spacing: 0.1em; }
+
+        .hero-text { position: absolute; bottom: 60px; left: 40px; right: 40px; color: white; z-index: 20; font-style: italic; font-size: 1.1rem; text-shadow: 0 0 10px rgba(0,0,0,0.5); cursor: pointer; }
+        #curse-hint { position: absolute; color: var(--curse); opacity: 0; transition: 0.2s; font-weight: bold; font-style: normal; left: 0; top: -30px; }
+        .touch-trigger { display: block; font-size: 0.65rem; color: rgba(255,255,255,0.4); margin-top: 10px; font-style: normal; letter-spacing: 0.1em; }
+
+        .content { padding: 40px 20px; background-color: var(--bg-color); position: relative; }
+        .hint-text { font-size: 0.75rem; color: #a5b4fc; margin-bottom: 10px; opacity: 0.8; }
+
+        header { margin-bottom: 60px; }
+        header h1 { font-size: 3rem; margin-bottom: 20px; letter-spacing: -0.05em; }
+        .line { width: 50px; height: 1px; background: #999; margin-bottom: 30px; }
+
+        .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 40px; border-top: 1px solid var(--border); padding-top: 30px; }
+        .info-card { background: #fff; padding: 25px; border: 1px solid #eee; border-radius: 2px; transition: 0.3s; }
+        .info-card:hover { border-color: var(--accent); }
+        .info-card h4 { font-size: 0.75rem; letter-spacing: 0.2em; color: #aaa; margin-bottom: 15px; font-weight: 700; text-transform: uppercase; }
+        .info-card p { font-size: 0.85rem; color: var(--text-sub); line-height: 1.8; word-break: keep-all; }
+        .info-card.full { grid-column: span 2; background: #fdfaf3; }
+
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; margin-top: 20px; background: #eee; border: 1px solid #ddd; }
+        .cal-day { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; cursor: pointer; position: relative; background: #fff; transition: 0.2s; }
+        .cal-day:hover { background: #f0f0f0; }
+        .cal-day.selected { background: #2d2d2d !important; color: #fff; border-radius: 50%; transform: scale(0.8); }
+        .cal-day.special::after { content: ''; position: absolute; top: 4px; right: 4px; width: 4px; height: 4px; background: #a5b4fc; border-radius: 50%; }
+        .cal-tooltip { position: absolute; bottom: 120%; left: 50%; transform: translateX(-50%); background: #333; color: white; padding: 5px 10px; font-size: 0.6rem; white-space: nowrap; border-radius: 4px; opacity: 0; pointer-events: none; transition: 0.3s; z-index: 100; }
+        .cal-day:hover .cal-tooltip { opacity: 1; }
+
+        .ceramic-card { margin-bottom: 60px; cursor: pointer; position: relative; }
+        .img-box { position: relative; overflow: hidden; background: #eee; }
+        .img-box img { 
+            width: 100%; 
+            grayscale: 100%; 
+            transition: 0.8s; /* 전환 속도를 부드럽게 */
+            display: block; 
+        }
+        .ceramic-card:hover img { 
+            grayscale: 0; 
+            transform: scale(1.05); 
+            filter: brightness(0.3); /* 0.4보다 조금 더 어둡게 조정하여 텍스트 강조 */
+        }
+        .inner-text-overlay { 
+            position: absolute; 
+            inset: 0; 
+            background: rgba(0, 0, 0, 0.5); /* 검정 배경 투명도 */
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            padding: 30px; 
+            opacity: 0; 
+            transition: 0.5s; 
+            z-index: 5;
+        }
+.inner-text-overlay p {
+            color: #ffffff !important; 
+            text-align: center;
+            word-break: keep-all;
+            text-shadow: 0 0 10px rgba(0,0,0,0.9); /* 글자 뒤 그림자 */
+            font-size: 1.1rem;
+            line-height: 1.6;
+            font-weight: 400;
+        }
+
+        .ceramic-card:hover .inner-text-overlay { 
+            opacity: 1; 
+        }
+        .ceramic-card:hover .inner-text-overlay { opacity: 1; }
+
+        .reserve-box { background: #fff; padding: 40px; border: 1px solid var(--border); margin-bottom: 100px; }
+        .input-group { margin-bottom: 30px; }
+        .input-group label { display: block; font-size: 10px; color: #aaa; margin-bottom: 10px; letter-spacing: 0.2em; }
+        .input-group input[type="text"] { width: 100%; border: none; border-bottom: 1px solid #ccc; padding: 10px 0; background: transparent; font-size: 1rem; outline: none; }
+        
+        .radio-group { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
+        .radio-item { font-size: 0.9rem; color: #555; display: flex; align-items: center; cursor: pointer; }
+        .radio-item input { margin-right: 10px; accent-color: #2d2d2d; }
+
+        .archive { position: relative; }
+        #reunion-mark { position: absolute; bottom: 0; right: 0; transform: rotate(-15deg); color: #ff4d4d; font-size: 2.2rem; opacity: 0; transition: 5s; z-index: 30; border: 2px solid #ff4d4d; padding: 5px 15px; pointer-events: none; font-weight: bold; }
+        .archive p { border-left: 2px solid #eee; padding: 15px; margin-bottom: 15px; font-size: 0.9rem; color: #999; position: relative; }
+        .archive p.old-paper { background: #fdf5e6; color: #7a6e5a; border-left: 2px solid #dcd0b9; font-family: 'East Sea Dokdo', cursive; font-size: 1.3rem; }
+        #final-archive { transition: 3s; opacity: 0; transform: translateY(20px); }
+
+        .entry-btn { width: 100%; background: #2d2d2d; color: white; padding: 20px; border: none; letter-spacing: 0.3em; cursor: pointer; transition: 0.3s; }
+        .click-ripple { position: fixed; border: 1px solid rgba(173, 216, 230, 0.6); background: rgba(173, 216, 230, 0.1); border-radius: 50%; pointer-events: none; transform: translate(-50%, -50%) scale(0); animation: ripple 1.2s ease-out; z-index: 9999; }
+        @keyframes ripple { to { transform: translate(-50%, -50%) scale(1); opacity: 0; } }
+    </style>
+</head>
+<body>
+
+    <div id="intro-curtain" onclick="revealSite()">
+        <div id="window-silhouette"></div>
+        <div id="breath-text" class="myeongjo">보고 싶었습니다</div>
+        <div class="intro-instruction">유리창을 두드려 안개를 걷어내세요</div>
+    </div>
+
+    <div class="fog"></div>
+    <div class="rain" id="rain-layer"></div>
+    <div id="flashback-overlay"></div>
+
+    <div class="container" id="main-container" style="display:none;">
+        <div class="sidebar">
+            <img src="profile.png" alt="이해도 캐릭터" id="character-img">
+            <div class="clock-ui">
+                <div id="clock-year" style="font-size:12px; letter-spacing:0.4em; opacity:0.5;">PRESENT DAY</div>
+                <div id="clock-time" class="myeongjo">00:00:00</div>
+            </div>
+            <div class="hero-text myeongjo" id="hero-quote" onclick="triggerCurse()">
+                <span id="curse-hint">"이 지독한 윤회를 끊어낼 수만 있다면."</span>
+                "그저 비가 오면 들러서 쉬어가는...<br>그런 편한 곳으로 기억해 주세요."
+                <span class="touch-trigger"> 글자를 터치해보세요</span>
+            </div>
+        </div>
+
+        <div class="content">
+            <header>
+                <h1 class="myeongjo">이해도 <span style="font-size:1rem; opacity:0.4; letter-spacing:0.5em; margin-left:15px;">二海度</span></h1>
+                <div class="line"></div>
+                <p class="myeongjo" style="font-size:1.1rem; line-height:1.8; color: var(--text-sub);">
+                    수만 번의 계절이 바뀌어도 변하지 않는 것이 있습니다.<br>
+                    당신이 잃어버린 작은 조각들을 이곳에 모아두었습니다.
+                </p>
+
+                <div class="info-grid">
+                    <div class="info-card">
+                        <h4>Artisan</h4>
+                        <p><strong>이해도 (二海度)</strong><br>무형의 감정을 유형의 흙으로 빚어내는 도공. 오랜 시간 한 자리를 지키며 누군가를 기다리고 있습니다.</p>
+                    </div>
+                    <div class="info-card">
+                        <h4>Curriculum</h4>
+                        <p>물레 성형, 핸드 빌딩을 통한 기억 복원 과정. 흙의 촉감에 집중하며 잊고 있던 내면의 소리를 듣는 시간입니다.</p>
+                    </div>
+                    <div class="info-card full">
+                        <h4>Our Value</h4>
+                        <p>우리는 단순히 그릇을 만들지 않습니다. 깨진 마음의 틈을 메우고, 다시 만날 인연을 위한 자리를 빚습니다. 비가 내리는 날, 젖은 마음을 말리러 오세요.</p>
+                    </div>
+                </div>
+            </header>
+
+            <div class="gallery">
+                <p class="hint-text">* 도자기를 만져 기억을 되짚어보세요.</p>
+                <div class="ceramic-card" onmouseover="flashMemory()">
+                    <div class="img-box">
+                        <img src="tea set.jpg">
+                        <div class="inner-text-overlay">
+                            <p class="myeongjo">"당신이 가장 좋아하던 향의 차를 준비해두었습니다. 이번 생의 당신도 이 맛을 기억할까요?"</p>
+                        </div>
+                    </div>
+                    <h3 class="myeongjo" style="margin-top:20px;">오래된 다기 세트</h3>
+                </div>
+
+                <div class="ceramic-card" onmouseover="flashMemory()">
+                    <div class="img-box">
+                        <img src="plum vase.jpg">
+                        <div class="inner-text-overlay">
+                            <p class="myeongjo">"1592년의 당신은 이 매화 향을 참 좋아했었죠. 피 냄새를 가려준다며..."</p>
+                        </div>
+                    </div>
+                    <h3 class="myeongjo" style="margin-top:20px;">매화 문양 꽃병</h3>
+                </div>
+
+                <div class="ceramic-card" onmouseover="flashMemory()">
+                    <div class="img-box">
+                        <img src="moon jar.jpg">
+                        <div class="inner-text-overlay">
+                            <p class="myeongjo">"달이 차오를 때마다 이곳에서 당신을 기다렸습니다. 둥근 약속처럼."</p>
+                        </div>
+                    </div>
+                    <h3 class="myeongjo" style="margin-top:20px;">백자 달항아리</h3>
+                </div>
+            </div>
+
+            <div class="reserve-box">
+                <h2 class="myeongjo" style="margin-bottom:30px;">공방 방문 예약</h2>
+                <div class="input-group">
+                    <label>Visitor Name</label>
+                    <input type="text" id="user-name" placeholder="이름을 남겨주세요">
+                    <p id="hidden-msg" style="font-size:12px; color:#7886d7; opacity:0; margin-top:10px; transition:1s; font-style:italic;">"아... 이번 생의 당신은 이런 이름을 가졌군요."</p>
+                </div>
+                
+                <div class="input-group">
+                    <label>Select Your Date (31일의 운명)</label>
+                    <div class="calendar-grid" id="calendar-container"></div>
+                </div>
+
+                <div class="input-group">
+                    <label>Purpose of Visit</label>
+                    <div class="radio-group">
+                        <label class="radio-item"><input type="checkbox"> 도자기 배우기</label>
+                        <label class="radio-item"><input type="checkbox"> 차 마시기</label>
+                        <label class="radio-item" onclick="alert('아직은 말씀드릴 수 없습니다.')">
+                            <input type="checkbox" disabled> ??? (잠금됨)
+                        </label>
+                    </div>
+                </div>
+                <button id="entry-btn" class="entry-btn myeongjo">공방 문 열기</button>
+            </div>
+
+            <div class="archive" id="archive-section">
+                <div id="reunion-mark" class="myeongjo">再會</div>
+                <span class="section-title" style="font-size:10px; letter-spacing:0.3em; color:#aaa; text-transform:uppercase; margin-bottom:40px; display:block;">— Archive: Whispers</span>
+                <p>"편안한 공간이었어요. 또 올게요. - 2026"</p>
+                <p>"차가 정말 맛있었습니다. 주인장의 눈이 참 깊네요. - 2024"</p>
+                <p class="old-paper">"주인장의 눈빛이 애잔하였소. - 1963.04.23"</p>
+                <p class="old-paper">"왜인지 모를 그리움이 가슴을 치는구려... - 1910.11.07"</p>
+                <p class="old-paper">"이곳에 온 적이 있는 것만 같은데, 기억이 나질 않소. - 1776.08.15"</p>
+                <div id="final-archive-wrapper">
+                    <p id="final-archive" class="old-paper" style="border: 1px dashed #c0b49d;">"언젠가 다시 만날 수 있을까요... - <span id="dynamic-name">당신</span>"</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const calContainer = document.getElementById('calendar-container');
+        const specialDays = {3: "당신이 돌아올 날", 5: "첫 미소의 기억 (1592)", 8: "마지막 작별 (1968)", 15: "약속의 보름달", 22: "흙이 굳는 시간"};
+        for(let i=1; i<=31; i++){
+            let d = document.createElement('div');
+            d.className = 'cal-day' + (specialDays[i] ? ' special' : '');
+            d.innerHTML = `${i} ${specialDays[i] ? `<span class="cal-tooltip">${specialDays[i]}</span>` : ''}`;
+            d.onclick = function() {
+                document.querySelectorAll('.cal-day').forEach(el => el.classList.remove('selected'));
+                this.classList.add('selected');
+            };
+            calContainer.appendChild(d);
+        }
+
+        function revealSite() {
+            const intro = document.getElementById('intro-curtain');
+            document.getElementById('breath-text').innerText = "어서 오세요, 손님";
+            setTimeout(() => {
+                intro.style.opacity = "0";
+                document.getElementById('main-container').style.display = "flex";
+                setTimeout(() => intro.remove(), 1000);
+            }, 1500);
+        }
+
+        function triggerCurse() {
+            document.getElementById('curse-hint').style.opacity = "1";
+            document.body.style.backgroundColor = "#200";
+            setTimeout(() => {
+                document.getElementById('curse-hint').style.opacity = "0";
+                document.body.style.backgroundColor = "#f4f1ea";
+            }, 1000);
+        }
+
+        async function typeWriter(el, text) {
+            for (let char of text) {
+                el.innerText += char;
+                await new Promise(r => setTimeout(r, 30 + Math.random() * 40));
+            }
+        }
+
+        document.getElementById('entry-btn').onclick = async () => {
+            const name = document.getElementById('user-name').value || "그대";
+            const overlay = document.getElementById('flashback-overlay');
+            overlay.innerHTML = "";
+            overlay.style.display = 'block';
+            
+            const rawMemories = [
+                `"...${name}?"`, "찾았다.", "몇 번째 생인가요.", "기억해내.", "죽음은 끝이 아니야.", 
+                "나를 봐.", "날 잊지 마.", "1592년의 매화.", "1966년의 비.", "도망쳐.", 
+                "아니, 남아줘.", "그릇은 깨져도 인연은 남아.", "당신을 사랑했어.", "이 저주를 끊어줘.",
+                "다시 만나.", "기다릴게.", "흙 속에 숨겨둔 진심.", "물레가 돌아가듯.", "윤회.",
+                "마지막 기회야.", "문을 열어.", "어서."
+            ];
+
+            rawMemories.forEach((txt, i) => {
+                setTimeout(async () => {
+                    const el = document.createElement('div');
+                    el.className = `flash-text myeongjo ${Math.random() > 0.7 ? 'red' : ''}`;
+                    el.style.left = (Math.random() * 70) + '%';
+                    el.style.top = (Math.random() * 80) + '%';
+                    el.style.fontSize = (0.8 + Math.random() * 1.5) + 'rem';
+                    overlay.appendChild(el);
+                    await typeWriter(el, txt);
+                    document.getElementById('main-container').classList.add('glitch');
+                    setTimeout(() => document.getElementById('main-container').classList.remove('glitch'), 50);
+
+                    if (i === rawMemories.length - 1) {
+                        setTimeout(() => {
+                            overlay.style.opacity = '0';
+                            document.getElementById('rain-layer').style.opacity = '1';
+                            document.getElementById('reunion-mark').style.opacity = '0.5';
+                            alert(`"오래 기다렸습니다. 아주... 오래. 보고싶었어요"`);
+                            overlay.style.display = 'none';
+                        }, 2000);
+                    }
+                }, i * 150);
+            });
+        };
+
+        function createParticles() {
+            for(let i=0; i<20; i++) {
+                let p = document.createElement('div');
+                p.className = 'particle';
+                p.style.width = '2px'; p.style.height = '2px';
+                p.style.left = Math.random() * 100 + 'vw';
+                p.style.animationDelay = Math.random() * 10 + 's';
+                document.body.appendChild(p);
+            }
+        }
+        createParticles();
+
+        function flashMemory() {
+            if(Math.random() > 0.8) {
+                document.getElementById('main-container').classList.add('glitch');
+                setTimeout(() => document.getElementById('main-container').classList.remove('glitch'), 200);
+            }
+        }
+
+        document.getElementById('user-name').addEventListener('input', (e) => {
+            const val = e.target.value;
+            document.getElementById('hidden-msg').style.opacity = val ? '1' : '0';
+            document.getElementById('dynamic-name').innerText = val || "당신";
+            document.getElementById('final-archive').style.opacity = val ? '1' : '0';
+            document.getElementById('final-archive').style.transform = val ? "translateY(0)" : "translateY(20px)";
+        });
+
+        setInterval(() => {
+            document.getElementById('clock-time').innerText = new Date().toLocaleTimeString('en-US', { hour12: false });
+        }, 1000);
+
+        document.addEventListener('click', (e) => {
+            const ripple = document.createElement('div');
+            ripple.className = 'click-ripple';
+            ripple.style.left = e.clientX + 'px'; ripple.style.top = e.clientY + 'px';
+            document.body.appendChild(ripple);
+            setTimeout(() => ripple.remove(), 1200);
+        });
+    </script>
+</body>
+</html>
